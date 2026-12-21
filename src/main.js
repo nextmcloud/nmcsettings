@@ -11,6 +11,7 @@
  */
 
 import Vue from 'vue'
+import { getRequestToken } from '@nextcloud/auth'
 import { generateFilePath } from '@nextcloud/router'
 
 Vue.prototype.OC = OC
@@ -18,7 +19,7 @@ Vue.prototype.OCA = OCA
 
 // CSP config for webpack dynamic chunk loading
 // eslint-disable-next-line
-__webpack_nonce__ = btoa(OC.requestToken)
+__webpack_nonce__ = btoa(getRequestToken())
 
 // Correct the root of the app for chunk loading
 // eslint-disable-next-line

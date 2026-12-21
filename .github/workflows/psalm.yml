@@ -1,0 +1,70 @@
+name: Static analysis
+
+on:
+  pull_request:
+
+  push:
+    branches:
+      - main
+      - master
+      - 'stable*'
+    tags:
+      - 'nmc*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: psalm-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  static-analysis:
+    name: Psalm (PHP 8.3, stable35)
+
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout Nextcloud server
+        uses: actions/checkout@v6
+        with:
+          repository: nextcloud/server
+          ref: stable35
+          persist-credentials: false
+
+      - name: Checkout nmcsettings
+        uses: actions/checkout@v6
+        with:
+          path: customapps/nmcsettings
+          persist-credentials: false
+
+      - name: Checkout end_to_end_encryption
+        uses: actions/checkout@v6
+        with:
+          repository: nextmcloud/end_to_end_encryption
+          token: ${{ secrets.E2EE_READ_TOKEN || github.token }}
+          ref: 521866c7f6e2efa1925d1eb6ed5a388618dbbb9f
+          path: customapps/end_to_end_encryption
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: dom, filter, json, libxml, mbstring, phar, simplexml, tokenizer, xml, xmlwriter
+          tools: composer:v2
+          coverage: none
+          ini-file: development
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install dependencies
+        working-directory: customapps/nmcsettings
+        run: |
+          composer install --prefer-dist --no-interaction --no-progress
+          composer check-platform-reqs
+
+      - name: Run static analysis
+        working-directory: customapps/nmcsettings
+        run: composer run psalm

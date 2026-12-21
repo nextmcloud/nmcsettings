@@ -51,6 +51,7 @@
 </template>
 
 <script>
+import { translate as t } from '@nextcloud/l10n'
 import { generateOcsUrl } from '@nextcloud/router'
 import { loadState } from '@nextcloud/initial-state'
 import axios from '@nextcloud/axios'
@@ -59,11 +60,11 @@ import NcSettingsSection from '@nextcloud/vue/dist/Components/NcSettingsSection.
 
 import ItemPreview from './ItemPreview.vue'
 
-const availableThemes = loadState('theming', 'themes', [])
-const enforceTheme = loadState('theming', 'enforceTheme', '')
+const availableThemes = loadState('nmcsettings', 'themes', [])
+const enforceTheme = loadState('nmcsettings', 'enforceTheme', '')
 const shortcutsDisabled = loadState('theming', 'shortcutsDisabled', false)
 
-const isUserThemingDisabled = loadState('theming', 'isUserThemingDisabled')
+const isUserThemingDisabled = loadState('nmcsettings', 'isUserThemingDisabled')
 
 console.debug('Available themes', availableThemes)
 
@@ -129,6 +130,8 @@ export default {
 	methods: {
 
 		changeTheme({ enabled, id }) {
+			if (this.enforceTheme) return
+
 			// Reset selected and select new one
 			this.themes.forEach(theme => {
 				if (theme.id === id && enabled) {
@@ -216,7 +219,7 @@ export default {
 
 			} catch (err) {
 				console.error(err, err.response)
-				showError(t('nmcsettings', err.response.data.ocs.meta.message + '. Unable to apply the setting.'))
+				showError(t('nmcsettings', 'Unable to apply the setting.'))
 			}
 		},
 	},

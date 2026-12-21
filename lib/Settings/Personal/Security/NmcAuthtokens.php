@@ -1,120 +1,103 @@
 <?php
 
+declare(strict_types=1);
+
 namespace OCA\NMCSettings\Settings\Personal\Security;
 
-use OC\Authentication\Exceptions\InvalidTokenException;
 use OC\Authentication\Token\INamedToken;
 use OC\Authentication\Token\IProvider as IAuthTokenProvider;
-use OC\Authentication\Token\IToken;
-use OCP\App\IAppManager;
+use OCA\NMCSettings\AppInfo\Application;
 use OCP\AppFramework\Http\TemplateResponse;
-use OCP\IInitialStateService;
+use OCP\AppFramework\Services\IInitialState;
+use OCP\Authentication\Exceptions\InvalidTokenException;
+use OCP\Authentication\Token\IToken;
+use OCP\IConfig;
 use OCP\ISession;
 use OCP\IUserSession;
 use OCP\Session\Exceptions\SessionNotAvailableException;
 use OCP\Settings\ISettings;
-use function array_map;
 
+/** @psalm-api */
 class NmcAuthtokens implements ISettings {
 
-	/** @var string */
-	protected $appName;
-	
-	/** @var IAuthTokenProvider */
-	private $tokenProvider;
-
-	/** @var ISession */
-	private $session;
-
-	/** @var IInitialStateService */
-	private $initialState;
-
-	/** @var string|null */
-	private $uid;
-
-	/** @var IUserSession */
-	private $userSession;
-
-	/** @var string */
-	private $appWebPath;
-
+	/** @psalm-api */
 	public function __construct(
-		string $appName,
-		IAuthTokenProvider $tokenProvider,
-		ISession $session,
-		IUserSession $userSession,
-		IInitialStateService $initialState,
-		IAppManager $appManager,
-		?string $UserId) {
-		$this->appName = $appName;
-		$this->tokenProvider = $tokenProvider;
-		$this->session = $session;
-		$this->initialState = $initialState;
-		$this->uid = $UserId;
-		$this->userSession = $userSession;
-		$this->appWebPath = $appManager->getAppWebPath($appName);
+		private IAuthTokenProvider $tokenProvider,
+		private ISession $session,
+		private IUserSession $userSession,
+		private IInitialState $initialState,
+		private IConfig $serverConfig,
+		private ?string $userId,
+	) {
 	}
 
-	/**
-	 * @return TemplateResponse
-	 */
-	public function getForm() {
+	#[\Override]
+	public function getForm(): TemplateResponse {
 		$this->initialState->provideInitialState(
-			'settings',
 			'app_tokens',
-			$this->getAppTokens()
+			$this->getAppTokens(),
 		);
 
 		$this->initialState->provideInitialState(
-			'settings',
 			'can_create_app_token',
 			$this->userSession->getImpersonatingUserID() === null
+				&& $this->serverConfig->getSystemValueBool(
+					'auth_can_create_app_token',
+					true,
+				),
 		);
 
-		return new TemplateResponse('nmcsettings', 'settings/personal/sessions', [
-			"appWebPath" => $this->appWebPath
-		]);
+		return new TemplateResponse(
+			Application::APP_ID,
+			'settings/personal/sessions',
+		);
 	}
 
-	public function getSection() {
-		return 'sessions'; // Name of the previously created section.
+	#[\Override]
+	public function getSection(): string {
+		return 'sessions';
 	}
 
-	/**
-	 * @return int whether the form should be rather on the top or bottom of
-	 * the admin section. The forms are arranged in ascending order of the
-	 * priority values. It is required to return a value between 0 and 100.
-	 *
-	 * E.g.: 70
-	 */
-	public function getPriority() {
+	#[\Override]
+	public function getPriority(): int {
 		return 10;
 	}
 
 	private function getAppTokens(): array {
-		$tokens = $this->tokenProvider->getTokenByUser($this->uid);
+		if ($this->userId === null || $this->userId === '') {
+			return [];
+		}
+
+		$tokens = $this->tokenProvider->getTokenByUser(
+			$this->userId,
+		);
 
 		try {
 			$sessionId = $this->session->getId();
-		} catch (SessionNotAvailableException $ex) {
-			return [];
-		}
-		try {
-			$sessionToken = $this->tokenProvider->getToken($sessionId);
-		} catch (InvalidTokenException $ex) {
+			$sessionToken = $this->tokenProvider->getToken(
+				$sessionId,
+			);
+		} catch (SessionNotAvailableException|InvalidTokenException) {
 			return [];
 		}
 
-		return array_map(function (IToken $token) use ($sessionToken) {
-			$data = $token->jsonSerialize();
-			$data['canDelete'] = true;
-			$data['canRename'] = $token instanceof INamedToken;
-			if ($sessionToken->getId() === $token->getId()) {
-				$data['canDelete'] = false;
-				$data['canRename'] = false;
-				$data['current'] = true;
-			}
-			return $data;
-		}, $tokens);
+		return array_map(
+			static function (IToken $token) use ($sessionToken): array {
+				$data = $token->jsonSerialize();
+
+				$data['canDelete'] = true;
+				$data['canRename'] = $token instanceof INamedToken
+					&& $data['type'] !== IToken::WIPE_TOKEN;
+
+				if ($sessionToken->getId() === $token->getId()) {
+					$data['canDelete'] = false;
+					$data['canRename'] = false;
+					$data['current'] = true;
+				}
+
+				return $data;
+			},
+			$tokens,
+		);
 	}
 }

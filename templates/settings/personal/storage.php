@@ -14,35 +14,64 @@ declare(strict_types=1);
                 <div class="icon-quota">
                     <div class="quota-text hidden">
                         <span class="usage-total">
-                            <?php if ($_['quota'] === \OCP\Files\FileInfo::SPACE_UNLIMITED) : ?>
-                                <strong><?php p($_['usage']); ?></strong> <?php p($l->t('of')); ?> <?php p($_['totalSpace']); ?>
-                            <?php else : ?>
-                                <strong><?php p($_['usage']); ?></strong> <?php p($l->t('of')); ?> <?php p($_['totalSpace']); ?>
-                            <?php endif ?>
+                            <strong><?php p($_['usage']); ?></strong>
+                            <?php p($l->t('of')); ?>
+                            <?php p($_['totalSpace']); ?>
                         </span>
-                        <span class="memory-occupied">
-                            <?php p($l->t('Memory')); ?> <?php p($_['usageRelative']); ?>% <?php p($l->t('occupied')); ?>
-                        </span>
+                        <?php if ($_['usageRelative'] !== null) : ?>
+                            <span class="memory-occupied">
+                                <?php p($l->t('Memory')); ?>
+                                <?php p($_['usageRelative']); ?>%
+                                <?php p($l->t('occupied')); ?>
+                            </span>
+                        <?php endif; ?>
                     </div>
-                    <div class="settings-progress-bar">
-                        <div class="progress-bar styledbar files-usage" role="progressbar" aria-valuenow="60" aria-valuemin="0" aria-valuemax="100" style="width: <?php isset($_['filesSizeInPer'])?p($_['filesSizeInPer']):""; ?>%;"></div>
-                        <div class="progress-bar styledbar photos-usage" role="progressbar" aria-valuenow="60" aria-valuemin="0" aria-valuemax="100" style="width: <?php isset($_['photoVideoSizeInPer'])?p($_['photoVideoSizeInPer']):""; ?>%;"></div>
-                        <div class="progress-bar styledbar bin-usage" role="progressbar" aria-valuenow="60" aria-valuemin="0" aria-valuemax="100" style="width: <?php isset($_['trashSizeInPer'])?p($_['trashSizeInPer']):""; ?>%;"></div>
-                    </div>
+
+                    <?php if ($_['usageRelative'] !== null) : ?>
+                        <div class="settings-progress-bar">
+                            <div class="progress-bar styledbar files-usage"
+                                 role="progressbar"
+                                 aria-label="<?php p($l->t('Files')); ?>"
+                                 aria-valuenow="<?php p($_['filesSizeInPer']); ?>"
+                                 aria-valuetext="<?php p($_['filesSize']); ?>"
+                                 aria-valuemin="0"
+                                 aria-valuemax="100"
+                                 style="width: <?php p($_['filesSizeInPer']); ?>%;">
+                            </div>
+                            <div class="progress-bar styledbar photos-usage"
+                                 role="progressbar"
+                                 aria-label="<?php p($l->t('Photos & videos')); ?>"
+                                 aria-valuenow="<?php p($_['photoVideoSizeInPer']); ?>"
+                                 aria-valuetext="<?php p($_['photoVideoSize']); ?>"
+                                 aria-valuemin="0"
+                                 aria-valuemax="100"
+                                 style="width: <?php p($_['photoVideoSizeInPer']); ?>%;">
+                            </div>
+                            <div class="progress-bar styledbar bin-usage"
+                                 role="progressbar"
+                                 aria-label="<?php p($l->t('Recycle Bin')); ?>"
+                                 aria-valuenow="<?php p($_['trashSizeInPer']); ?>"
+                                 aria-valuetext="<?php p($_['trashSize']); ?>"
+                                 aria-valuemin="0"
+                                 aria-valuemax="100"
+                                 style="width: <?php p($_['trashSizeInPer']); ?>%;">
+                            </div>
+                        </div>
+                    <?php endif; ?>
                 </div>
 
                 <div class="usage-details">
                     <div>
                         <div id="files" class="files-usage"></div>
-                        <?php p($l->t('Files')); ?>:<strong><?= $filesSize ?></strong>
+                        <?php p($l->t('Files')); ?>:<strong><?php p($_['filesSize']); ?></strong>
                     </div>
                     <div>
                         <div id="photos" class="photos-usage"></div>
-                        <?php p($l->t('Photos & videos')); ?>:<strong><?= $photoVideoSize ?></strong>
+                        <?php p($l->t('Photos & videos')); ?>:<strong><?php p($_['photoVideoSize']); ?></strong>
                     </div>
                     <div>
                         <div id="bin" class="bin-usage"></div>
-                        <?php p($l->t('Recycle Bin')); ?>:<strong><?= $trashSize ?></strong>
+                        <?php p($l->t('Recycle Bin')); ?>:<strong><?php p($_['trashSize']); ?></strong>
                     </div>
                     <p class="recycle-paragraph">
                         <?php print_unescaped($l->t('The recycle bin is automatically tidied up.')); ?>

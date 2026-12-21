@@ -13,3 +13,5 @@ tests/.phpunit.result.cache
 /css/**/*.css.map
 /dist/
 /js/
+/.phpunit.result.cache
+/coverage/

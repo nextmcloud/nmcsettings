@@ -11,6 +11,8 @@
 				:language.sync="language" />
 		</template>
 
+		<span v-else-if="language">{{ language.name }}</span>
+
 		<span v-else>
 			{{ t('nmcsettings', 'No language set') }}
 		</span>
@@ -18,13 +20,21 @@
 </template>
 
 <script>
+import { translate as t } from '@nextcloud/l10n'
 import { loadState } from '@nextcloud/initial-state'
 
 import Language from './Language.vue'
 
 import { ACCOUNT_SETTING_PROPERTY_ENUM, ACCOUNT_SETTING_PROPERTY_READABLE_ENUM } from '../../constants/AccountPropertyConstants.js'
 
-const { languageMap: { activeLanguage, commonLanguages, otherLanguages } } = loadState('settings', 'personalInfoParameters', {})
+const {
+	languageMap: {
+		activeLanguage = null,
+		commonLanguages = [],
+		otherLanguages = [],
+		editable = false,
+	} = {},
+} = loadState('nmcsettings', 'personalInfoParameters', {})
 
 export default {
 	name: 'LanguageSection',
@@ -39,7 +49,18 @@ export default {
 			commonLanguages,
 			otherLanguages,
 			language: activeLanguage,
+			editable,
 		}
+	},
+
+	computed: {
+		inputId() {
+			return `account-setting-${ACCOUNT_SETTING_PROPERTY_ENUM.LANGUAGE}`
+		},
+
+		isEditable() {
+			return this.editable && Boolean(this.language)
+		},
 	},
 
 	created() {
@@ -54,16 +75,10 @@ export default {
 		}
 		this.commonLanguages = this.commonLanguages.map(localizeLanguage)
 		this.otherLanguages = this.otherLanguages.map(localizeLanguage)
-	},
 
-	computed: {
-		inputId() {
-			return `account-setting-${ACCOUNT_SETTING_PROPERTY_ENUM.LANGUAGE}`
-		},
-
-		isEditable() {
-			return Boolean(this.language)
-		},
+		if (this.language) {
+			this.language = localizeLanguage(this.language)
+		}
 	},
 }
 </script>

@@ -1,4 +1,5 @@
-import { VALIDATE_EMAIL_REGEX, UNICODE_EMAIL_REGEX } from '../constants/AccountPropertyConstants.js'
+import { VALIDATE_EMAIL_REGEX } from '../constants/AccountPropertyConstants.js'
+import { convertEmailDomainToASCII } from './email.js'
 
 /**
  * Validate the email input
@@ -11,14 +12,28 @@ import { VALIDATE_EMAIL_REGEX, UNICODE_EMAIL_REGEX } from '../constants/AccountP
  * @return {boolean}
  */
 export function validateEmail(input) {
-	return typeof input === 'string'
-		&& (
-			VALIDATE_EMAIL_REGEX.test(input)
-			|| UNICODE_EMAIL_REGEX.test(input)
-		)
-		&& input.slice(-1) !== '\n'
-		&& input.length <= 320
-		&& encodeURIComponent(input).replace(/%../g, 'x').length <= 320
+	if (typeof input !== 'string' || input.length > 320) {
+		return false
+	}
+
+	const domain = input.slice(input.lastIndexOf('@') + 1)
+
+	if (/\s/.test(domain)) {
+		return false
+	}
+
+	try {
+		if (encodeURIComponent(input).replace(/%../g, 'x').length > 320) {
+			return false
+		}
+
+		const asciiEmail = convertEmailDomainToASCII(input)
+
+		return asciiEmail.length <= 320
+			&& VALIDATE_EMAIL_REGEX.test(asciiEmail)
+	} catch {
+		return false
+	}
 }
 
 /**

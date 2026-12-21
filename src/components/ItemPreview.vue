@@ -67,6 +67,8 @@ export default {
 				return this.selected
 			},
 			set(checked) {
+				if (this.enforced) return
+
 				console.debug('Changed theme', this.theme.id, checked)
 
 				// If this is a radio, we can only enable
@@ -83,6 +85,8 @@ export default {
 
 	methods: {
 		onToggle() {
+			if (this.enforced) return
+
 			if (this.switchType === 'radio') {
 				this.checked = true
 				return

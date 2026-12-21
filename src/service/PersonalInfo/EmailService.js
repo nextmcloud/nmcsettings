@@ -4,7 +4,8 @@ import { generateOcsUrl } from '@nextcloud/router'
 import { confirmPassword } from '@nextcloud/password-confirmation'
 import '@nextcloud/password-confirmation/dist/style.css'
 import { convertEmailDomainToASCII } from '../../utils/email.js'
-import { ACCOUNT_PROPERTY_ENUM, SCOPE_SUFFIX, VALIDATE_EMAIL_REGEX } from '../../constants/AccountPropertyConstants.js'
+import { validateEmail } from '../../utils/validate.js'
+import { ACCOUNT_PROPERTY_ENUM, SCOPE_SUFFIX } from '../../constants/AccountPropertyConstants.js'
 
 /**
  * Save the primary email of the user
@@ -13,6 +14,10 @@ import { ACCOUNT_PROPERTY_ENUM, SCOPE_SUFFIX, VALIDATE_EMAIL_REGEX } from '../..
  * @return {object}
  */
 export const savePrimaryEmail = async (email) => {
+	if (email !== '' && !validateEmail(email)) {
+		throw new Error('Invalid email address')
+	}
+
 	const userId = getCurrentUser().uid
 	const url = generateOcsUrl('cloud/users/{userId}', { userId })
 
@@ -35,6 +40,10 @@ export const savePrimaryEmail = async (email) => {
  * @return {object}
  */
 export const saveAdditionalEmail = async (email) => {
+	if (!validateEmail(email)) {
+		throw new Error('Invalid email address')
+	}
+
 	const userId = getCurrentUser().uid
 	const url = generateOcsUrl('cloud/users/{userId}', { userId })
 
@@ -55,6 +64,10 @@ export const saveAdditionalEmail = async (email) => {
  * @return {object}
  */
 export const saveNotificationEmail = async (email) => {
+	if (email !== '' && !validateEmail(email)) {
+		throw new Error('Invalid email address')
+	}
+
 	const userId = getCurrentUser().uid
 	const url = generateOcsUrl('cloud/users/{userId}', { userId })
 
@@ -96,7 +109,7 @@ export const removeAdditionalEmail = async (email) => {
  * @return {object}
  */
 export const updateAdditionalEmail = async (prevEmail, newEmail) => {
-	if (newEmail !== '' && !VALIDATE_EMAIL_REGEX.test(convertEmailDomainToASCII(newEmail))) {
+	if (newEmail !== '' && !validateEmail(newEmail)) {
 		throw new Error('Invalid email address')
 	}
 

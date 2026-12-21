@@ -9,36 +9,31 @@ declare(strict_types=1);
  *
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
+
 namespace OCA\NMCSettings\Listener;
 
+use OCA\NMCSettings\AppInfo\Application;
+use OCP\AppFramework\Http\Events\BeforeTemplateRenderedEvent;
 use OCP\EventDispatcher\Event;
 use OCP\EventDispatcher\IEventListener;
-use OCP\IURLGenerator;
+use OCP\Util;
 
+/** @implements IEventListener<BeforeTemplateRenderedEvent> */
 class BeforeTemplateRenderedListener implements IEventListener {
-	private IURLGenerator $urlGenerator;
-
-	public function __construct(
-		IURLGenerator $urlGenerator
-	) {
-		$this->urlGenerator = $urlGenerator;
-	}
-
-	/**
-	 * The registration of Magenta themes is only done
-	 * if rendering in browser takes place. (and not in
-	 * application bootstrapping).
-	 */
+	#[\Override]
 	public function handle(Event $event): void {
-		$response = $event->getResponse();
-
-		if (($response->getStatus() >= 400) && ($response->getStatus() < 600)) {
-			// render client error states with own layout => own #body-status id
-			$tmplparams = $response->getParams();
-			$tmplparams['bodyid'] = "body-status";
-			$response->setParams($tmplparams);
+		if (!$event instanceof BeforeTemplateRenderedEvent) {
+			return;
 		}
 
-		\OCP\Util::addScript("nmcsettings", "nmcsettings-nmcsettings");
+		$response = $event->getResponse();
+
+		if ($response->getStatus() >= 400 && $response->getStatus() < 600) {
+			$params = $response->getParams();
+			$params['bodyid'] = 'body-status';
+			$response->setParams($params);
+		}
+
+		Util::addScript(Application::APP_ID, 'nmcsettings-nmcsettings');
 	}
 }

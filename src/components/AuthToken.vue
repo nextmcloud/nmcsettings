@@ -83,6 +83,7 @@
 </template>
 
 <script>
+import { translate as t } from '@nextcloud/l10n'
 import {
 	NcActions,
 	NcActionButton,
@@ -173,7 +174,6 @@ export default {
 			showMore: this.token.canScope || this.token.canDelete,
 			renaming: false,
 			newName: '',
-			oldName: '',
 			actionOpen: false,
 		}
 	},
@@ -188,10 +188,10 @@ export default {
 			// pretty format sync client user agent
 			const matches = this.token.name.match(/Mozilla\/5\.0 \((\w+)\) (?:mirall|csyncoC)\/(\d+\.\d+\.\d+)/)
 
+			let name = this.token.name
 			let icon = ''
 			if (matches) {
-				/* eslint-disable-next-line */
-				this.token.name = t('nmcsettings', 'Sync client - {os}', {
+				name = t('nmcsettings', 'Sync client - {os}', {
 					os: matches[1],
 					version: matches[2],
 				})
@@ -199,8 +199,7 @@ export default {
 			}
 
 			// preserve title for cases where we format it further
-			const title = this.token.name
-			let name = this.token.name
+			const title = name
 			for (const client in userAgentMap) {
 				const matches = title.match(userAgentMap[client])
 				if (matches) {
@@ -233,7 +232,6 @@ export default {
 			// Close action (popover menu)
 			this.actionOpen = false
 
-			this.oldName = this.token.name
 			this.newName = this.token.name
 			this.renaming = true
 			this.$nextTick(() => {
@@ -242,15 +240,19 @@ export default {
 		},
 		cancelRename() {
 			this.renaming = false
-			this.$emit('rename', this.token, this.oldName)
 		},
 		revoke() {
 			this.actionOpen = false
 			this.$emit('delete', this.token)
 		},
 		rename() {
+			if (!this.renaming) return
+
 			this.renaming = false
-			this.$emit('rename', this.token, this.newName)
+
+			if (this.newName !== this.token.name) {
+				this.$emit('rename', this.token, this.newName)
+			}
 		},
 		wipe() {
 			this.actionOpen = false

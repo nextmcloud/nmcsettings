@@ -22,7 +22,6 @@ declare(strict_types=1);
  *
  */
 
-script('theming', 'theming');
 ?>
 
 <div id="nmcsettings">

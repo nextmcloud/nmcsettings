@@ -38,6 +38,7 @@
 </template>
 
 <script>
+import { translate as t } from '@nextcloud/l10n'
 import { loadState } from '@nextcloud/initial-state'
 
 import { convertEmailDomainToUnicode } from '../../utils/email.js'
@@ -52,8 +53,8 @@ import { savePrimaryEmail, removeAdditionalEmail } from '../../service/PersonalI
 import { validateEmail } from '../../utils/validate.js'
 import { handleError } from '../../utils/handlers.js'
 
-const { emailMap: { additionalEmails, primaryEmail, notificationEmail } } = loadState('settings', 'personalInfoParameters', {})
-const { displayNameChangeSupported } = loadState('settings', 'accountParameters', {})
+const { emailMap: { additionalEmails, primaryEmail, notificationEmail } } = loadState('nmcsettings', 'personalInfoParameters', {})
+const { displayNameChangeSupported } = loadState('nmcsettings', 'accountParameters', {})
 
 export default {
 	name: 'EmailSection',

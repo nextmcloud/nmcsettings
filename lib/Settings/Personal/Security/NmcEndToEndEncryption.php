@@ -14,67 +14,92 @@ use OCP\AppFramework\Http\TemplateResponse;
 use OCP\IInitialStateService;
 use OCP\IUserSession;
 use OCP\Settings\ISettings;
+use OCP\Util;
 use Psr\Container\ContainerInterface;
 
+/** @psalm-api */
 class NmcEndToEndEncryption implements ISettings {
-	private IAppManager $appManager;
-	private ContainerInterface $container;
-	private IInitialStateService $initialState;
-	private ?string $userId;
-	private IUserSession $userSession;
 
-	public function __construct(IAppManager $appManager, ContainerInterface $container, IInitialStateService $initialState, ?string $userId, IUserSession $userSession) {
-		$this->appManager = $appManager;
-		$this->container = $container;
-		$this->initialState = $initialState;
-		$this->userId = $userId;
-		$this->userSession = $userSession;
+	public function __construct(
+		private IAppManager $appManager,
+		private ContainerInterface $container,
+		private IInitialStateService $initialState,
+		private IUserSession $userSession,
+	) {
 	}
 
+	#[\Override]
 	public function getForm(): TemplateResponse {
 		$user = $this->userSession->getUser();
 
-		// e2ee classes only exist while the app is enabled, so resolve them lazily
-		if (!$this->appManager->isEnabledForUser('end_to_end_encryption', $user)) {
-			return new TemplateResponse('settings', 'settings/empty', [], '');
+		if ($user === null || !$this->appManager->isEnabledForUser(
+			'end_to_end_encryption',
+			$user,
+		)) {
+			return new TemplateResponse(
+				'settings',
+				'settings/empty',
+				[],
+				'',
+			);
 		}
 
-		$isDisabledForUser = $this->container->get(EConfig::class)->isDisabledForUser($user);
+		/** @var EConfig $config */
+		$config = $this->container->get(EConfig::class);
 
-		if ($isDisabledForUser) {
-			return new TemplateResponse('settings', 'settings/empty', [], '');
+		if ($config->isDisabledForUser($user)) {
+			return new TemplateResponse(
+				'settings',
+				'settings/empty',
+				[],
+				'',
+			);
 		}
 
-		assert($this->userId !== null, "We are always logged in inside the setting app");
-
+		/** @var IKeyStorage $keyStorage */
 		$keyStorage = $this->container->get(IKeyStorage::class);
-		$hasKey = $keyStorage->publicKeyExists($this->userId)
-			&& $keyStorage->privateKeyExists($this->userId);
-			
-		$this->initialState->provideInitialState('end_to_end_encryption', 'hasKey', $hasKey);
 
+		$userId = $user->getUID();
+
+		$hasKey = $keyStorage->publicKeyExists($userId)
+			&& $keyStorage->privateKeyExists($userId);
+
+		// The original E2EE frontend requires its own app namespace.
 		$this->initialState->provideInitialState(
-			'end_to_end_encryption', 
-			'userConfig',
-			['e2eeInBrowserEnabled' => false]
+			'end_to_end_encryption',
+			'hasKey',
+			$hasKey,
 		);
 
-		if (!$isDisabledForUser) {
-			\OCP\Util::addStyle('end_to_end_encryption', 'end_to_end_encryption' . '-settings-personal');
-			\OCP\Util::addScript('end_to_end_encryption', 'end_to_end_encryption' . '-settings-personal');
-		}
+		$this->initialState->provideInitialState(
+			'end_to_end_encryption',
+			'userConfig',
+			['e2eeInBrowserEnabled' => false],
+		);
+
+		Util::addStyle(
+			'end_to_end_encryption',
+			'end_to_end_encryption-settings-personal',
+		);
+
+		Util::addScript(
+			'end_to_end_encryption',
+			'end_to_end_encryption-settings-personal',
+		);
 
 		return new TemplateResponse(
 			'end_to_end_encryption',
 			'settings',
-			["canUseApp" => !$isDisabledForUser]
+			['canUseApp' => true],
 		);
 	}
 
+	#[\Override]
 	public function getSection(): string {
 		return 'sessions';
 	}
 
+	#[\Override]
 	public function getPriority(): int {
 		return 5;
 	}

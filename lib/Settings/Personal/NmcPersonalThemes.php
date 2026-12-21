@@ -4,74 +4,88 @@ declare(strict_types=1);
 
 namespace OCA\NMCSettings\Settings\Personal;
 
+use OCA\NMCSettings\AppInfo\Application;
 use OCA\Theming\ITheme;
 use OCA\Theming\Service\ThemesService;
-use OCA\Theming\ThemingDefaults;
 use OCP\AppFramework\Http\TemplateResponse;
+use OCP\AppFramework\Services\IInitialState;
 use OCP\IConfig;
-use OCP\IInitialStateService;
 use OCP\Settings\ISettings;
 use OCP\Util;
 
+/** @psalm-api */
 class NmcPersonalThemes implements ISettings {
 
-	private IConfig $config;
-	private ThemesService $themesService;
-	private IInitialStateService $initialStateService;
-	private ThemingDefaults $themingDefaults;
-
-	public function __construct(IConfig $config,
-		ThemesService $themesService,
-		IInitialStateService $initialStateService,
-		ThemingDefaults $themingDefaults
+	public function __construct(
+		private IConfig $config,
+		private ThemesService $themesService,
+		private IInitialState $initialState,
 	) {
-		$this->config = $config;
-		$this->themesService = $themesService;
-		$this->initialStateService = $initialStateService;
-		$this->themingDefaults = $themingDefaults;
 	}
 
-	/**
-	 * @return TemplateResponse
-	 */
+	#[\Override]
 	public function getForm(): TemplateResponse {
-		$enforcedTheme = $this->config->getSystemValueString('enforce_theme', '');
+		$enforcedTheme = $this->config->getSystemValueString(
+			'enforce_theme',
+			'',
+		);
 
-		$themes = array_map(function ($theme) {
-			return [
-				'id' => $theme->getId(),
-				'type' => $theme->getType(),
-				'title' => $theme->getTitle(),
-				'enableLabel' => $theme->getEnableLabel(),
-				'description' => $theme->getDescription(),
-				'enabled' => $this->themesService->isEnabled($theme),
-			];
-		}, $this->themesService->getThemes());
+		$themes = array_map(
+			function (ITheme $theme): array {
+				return [
+					'id' => $theme->getId(),
+					'type' => $theme->getType(),
+					'title' => $theme->getTitle(),
+					'enableLabel' => $theme->getEnableLabel(),
+					'description' => $theme->getDescription(),
+					'enabled' => $this->themesService->isEnabled($theme),
+				];
+			},
+			$this->themesService->getThemes(),
+		);
 
 		if ($enforcedTheme !== '') {
-			$themes = array_filter($themes, function ($theme) use ($enforcedTheme) {
-				return $theme['type'] !== ITheme::TYPE_THEME || $theme['id'] === $enforcedTheme;
-			});
+			$themes = array_filter(
+				$themes,
+				static function (array $theme) use ($enforcedTheme): bool {
+					return $theme['type'] !== ITheme::TYPE_THEME
+						|| $theme['id'] === $enforcedTheme;
+				},
+			);
 		}
 
-		$isUserThemingDisabled = $this->themingDefaults->isUserThemingDisabled();
-		$isUserThemingDisabled = true;
+		$this->initialState->provideInitialState(
+			'themes',
+			array_values($themes),
+		);
 
-		$this->initialStateService->provideInitialState('theming', 'themes', array_values($themes));
-		$this->initialStateService->provideInitialState('theming', 'enforceTheme', $enforcedTheme);
-		$this->initialStateService->provideInitialState('theming', 'isUserThemingDisabled', $isUserThemingDisabled);
-		
-		Util::addScript('nmcsettings', 'nmcsettings-themes');
+		$this->initialState->provideInitialState(
+			'enforceTheme',
+			$enforcedTheme,
+		);
 
-		return new TemplateResponse('nmcsettings', 'settings/personal/themes');
+		$this->initialState->provideInitialState(
+			'isUserThemingDisabled',
+			true,
+		);
+
+		Util::addScript(
+			Application::APP_ID,
+			'nmcsettings-themes',
+		);
+
+		return new TemplateResponse(
+			Application::APP_ID,
+			'settings/personal/themes',
+		);
 	}
 
-	/** {@inheritDoc} */
+	#[\Override]
 	public function getSection(): string {
 		return 'appearance';
 	}
 
-	/** {@inheritDoc} */
+	#[\Override]
 	public function getPriority(): int {
 		return 50;
 	}

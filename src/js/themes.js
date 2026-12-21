@@ -1,8 +1,10 @@
 import Vue from 'vue'
+import { getRequestToken } from '@nextcloud/auth'
+import { translate as t } from '@nextcloud/l10n'
 import App from '../components/UserThemes.vue'
 
-// bind to window
-Vue.prototype.OC = OC
+__webpack_nonce__ = btoa(getRequestToken()) // eslint-disable-line
+
 Vue.prototype.t = t
 
 const View = Vue.extend(App)

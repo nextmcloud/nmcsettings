@@ -17,14 +17,17 @@
 </template>
 
 <script>
+import { translate as t } from '@nextcloud/l10n'
 import axios from '@nextcloud/axios'
 import { showError } from '@nextcloud/dialogs' // eslint-disable-line n/no-extraneous-import
-import { confirmPassword } from '@nextcloud/password-confirmation' // eslint-disable-line n/no-unpublished-import
-import '@nextcloud/password-confirmation/dist/style.css' // eslint-disable-line n/no-unpublished-import
+import { addPasswordConfirmationInterceptors, confirmPassword, PwdConfirmationMode } from '@nextcloud/password-confirmation-strict'
+import '@nextcloud/password-confirmation-strict/style.css' // eslint-disable-line import/no-unresolved -- Resolved via package exports by webpack
 import { generateUrl } from '@nextcloud/router'
 
 import AuthTokenList from './AuthTokenList.vue'
 import AuthTokenSetupDialogue from './AuthTokenSetupDialogue.vue'
+
+addPasswordConfirmationInterceptors(axios)
 
 const confirm = () => {
 	return new Promise(resolve => {
@@ -76,13 +79,13 @@ export default {
 			const data = {
 				name,
 			}
-			return axios.post(this.baseUrl, data)
+			return axios.post(this.baseUrl, data, { confirmPassword: PwdConfirmationMode.Strict })
 				.then(resp => resp.data)
 				.then(tap(() => console.debug('app token created')))
 				// eslint-disable-next-line vue/no-mutating-props
 				.then(tap(data => this.tokens.push(data.deviceToken)))
 				.catch(err => {
-					console.error.bind('could not create app password', err)
+					console.error('could not create app password', err?.response?.status ?? err?.code)
 					showError(t('nmcsettings', 'Error while creating device token'))
 					throw err
 				})
@@ -96,7 +99,7 @@ export default {
 			return this.updateToken(token)
 				.then(tap(() => console.debug('app token scope updated')))
 				.catch(err => {
-					console.error.bind('could not update app token scope', err)
+					console.error('could not update app token scope', err?.response?.status ?? err?.code)
 					showError(t('nmcsettings', 'Error while updating device token scope'))
 
 					// Restore
@@ -114,7 +117,7 @@ export default {
 			return this.updateToken(token)
 				.then(tap(() => console.debug('app token name updated')))
 				.catch(err => {
-					console.error.bind('could not update app token name', err)
+					console.error('could not update app token name', err?.response?.status ?? err?.code)
 					showError(t('nmcsettings', 'Error while updating device token name'))
 
 					// Restore
@@ -122,7 +125,7 @@ export default {
 				})
 		},
 		updateToken(token) {
-			return axios.put(this.baseUrl + '/' + token.id, token)
+			return axios.put(this.baseUrl + '/' + token.id, token, { confirmPassword: PwdConfirmationMode.Strict })
 				.then(resp => resp.data)
 		},
 		deleteToken(token) {
@@ -131,11 +134,11 @@ export default {
 			// eslint-disable-next-line vue/no-mutating-props
 			this.tokens = this.tokens.filter(t => t !== token)
 
-			return axios.delete(this.baseUrl + '/' + token.id)
+			return axios.delete(this.baseUrl + '/' + token.id, { confirmPassword: PwdConfirmationMode.Strict })
 				.then(resp => resp.data)
 				.then(tap(() => console.debug('app token deleted')))
 				.catch(err => {
-					console.error.bind('could not delete app token', err)
+					console.error('could not delete app token', err?.response?.status ?? err?.code)
 					showError(t('nmcsettings', 'Error while deleting the token'))
 
 					// Restore
@@ -157,8 +160,9 @@ export default {
 				console.debug('app token marked for wipe')
 
 				token.type = 2
+				token.canRename = false
 			} catch (err) {
-				console.error('could not wipe app token', err)
+				console.error('could not wipe app token', err?.response?.status ?? err?.code)
 				showError(t('nmcsettings', 'Error while wiping the device with the token'))
 			}
 		},
