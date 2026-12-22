@@ -3,21 +3,23 @@
 		<h2>{{ t('nmcsettings', 'WebDAV Address') }}</h2>
 		<p class="settings-hint hidden-when-empty">
 			{{ t('nmcsettings', 'With the WebDAV address, you can set up your MagentaCLOUD as a network drive on Windows, for example. You can find more information about WebDAV and how to use it') }}
-			<a href="https://cloud.telekom-dienste.de/hilfe#einrichten"
+			<a
+				href="https://cloud.telekom-dienste.de/hilfe#einrichten"
 				target="_blank"
 				rel="noreferrer noopener">
 				{{ t('nmcsettings', 'here.') }}
 			</a>
 		</p>
 		<div class="webdav-row">
-			<input id="webdav-url"
-				ref="webDavUrl"
+			<input
+				id="webdav-url"
 				:value="webDavUrl"
 				type="text"
 				class="monospaced"
 				readonly="readonly"
 				@focus="selectInput">
-			<NcButton type="tertiary"
+			<NcButton
+				variant="tertiary"
 				:title="copyTooltipOptions"
 				:aria-label="copyTooltipOptions"
 				@click="copyUrl">
@@ -31,10 +33,11 @@
 </template>
 
 <script>
-import { showError } from '@nextcloud/dialogs' // eslint-disable-line n/no-extraneous-import
-import NcButton from '@nextcloud/vue/dist/Components/NcButton.js' // eslint-disable-line n/no-missing-import
-import Check from 'vue-material-design-icons/Check.vue' // eslint-disable-line n/no-extraneous-import
-import ContentCopy from 'vue-material-design-icons/ContentCopy.vue' // eslint-disable-line n/no-extraneous-import
+import { showError } from '@nextcloud/dialogs'
+import NcButton from '@nextcloud/vue/components/NcButton'
+import Check from 'vue-material-design-icons/Check.vue'
+import ContentCopy from 'vue-material-design-icons/ContentCopy.vue'
+import logger from '../logger.js'
 
 export default {
 	name: 'WebDavSection',
@@ -43,18 +46,21 @@ export default {
 		ContentCopy,
 		NcButton,
 	},
+
 	props: {
 		url: {
 			type: String,
 			required: true,
 		},
 	},
+
 	data() {
 		return {
 			webDavUrl: this.url,
 			copied: false,
 		}
 	},
+
 	computed: {
 		copyTooltipOptions() {
 			if (this.copied) {
@@ -63,17 +69,19 @@ export default {
 			return t('nmcsettings', 'Copy')
 		},
 	},
+
 	methods: {
 		selectInput(e) {
 			e.currentTarget.select()
 		},
+
 		async copyUrl() {
 			try {
 				await navigator.clipboard.writeText(this.url)
 				this.copied = true
 			} catch (e) {
 				this.copied = false
-				console.error(e)
+				logger.error('Could not copy WebDAV address', { name: e?.name })
 				showError(t('nmcsettings', 'Could not copy WebDAV address. Please copy it manually.'))
 			} finally {
 				setTimeout(() => {

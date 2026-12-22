@@ -1,3 +1,4 @@
+import { vi } from 'vitest'
 import {
     convertEmailDomainToASCII,
     convertEmailDomainToUnicode,
@@ -5,7 +6,7 @@ import {
 
 import { validateEmail } from '../../src/utils/validate.js'
 
-jest.mock('@nextcloud/l10n', () => ({
+vi.mock('@nextcloud/l10n', () => ({
     translate: (_app, text) => text,
 }))
 

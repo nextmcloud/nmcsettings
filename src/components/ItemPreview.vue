@@ -7,11 +7,13 @@
 			<span v-if="enforced" class="theming__preview-warning" role="note">
 				{{ t('nmcsettings', 'Theme selection is enforced') }}
 			</span>
-			<NcCheckboxRadioSwitch class="theming__preview-toggle"
-				:checked.sync="checked"
+			<NcCheckboxRadioSwitch
+				v-model="checkboxValue"
+				class="theming__preview-toggle"
 				:disabled="enforced"
 				:name="name"
-				:type="switchType">
+				:type="switchType"
+				:value="unique ? undefined : theme.id">
 				{{ theme.enableLabel }}
 			</NcCheckboxRadioSwitch>
 		</div>
@@ -20,56 +22,81 @@
 
 <script>
 import { generateFilePath } from '@nextcloud/router'
-import NcCheckboxRadioSwitch from '@nextcloud/vue/dist/Components/NcCheckboxRadioSwitch.js'
+import NcCheckboxRadioSwitch from '@nextcloud/vue/components/NcCheckboxRadioSwitch'
 
 export default {
 	name: 'ItemPreview',
 	components: {
 		NcCheckboxRadioSwitch,
 	},
+
 	props: {
 		enforced: {
 			type: Boolean,
 			default: false,
 		},
+
 		selected: {
 			type: Boolean,
 			default: false,
 		},
+
 		theme: {
 			type: Object,
 			required: true,
 		},
+
 		type: {
 			type: String,
 			default: '',
 		},
+
 		unique: {
 			type: Boolean,
 			default: false,
 		},
 	},
+
+	emits: ['change'],
+
 	computed: {
 		switchType() {
 			return this.unique ? 'switch' : 'radio'
 		},
 
 		name() {
-			return !this.unique ? this.type : null
+			return !this.unique ? this.type : undefined
 		},
 
 		img() {
 			return generateFilePath('nmcsettings', 'img', this.theme.id + '.jpg')
 		},
 
+		checkboxValue: {
+			get() {
+				return this.unique
+					? this.checked
+					: (this.checked ? this.theme.id : '')
+			},
+
+			set(value) {
+				if (this.unique) {
+					this.checked = value === true
+				} else if (value === this.theme.id) {
+					this.checked = true
+				}
+			},
+		},
+
 		checked: {
 			get() {
 				return this.selected
 			},
-			set(checked) {
-				if (this.enforced) return
 
-				console.debug('Changed theme', this.theme.id, checked)
+			set(checked) {
+				if (this.enforced) {
+					return
+				}
 
 				// If this is a radio, we can only enable
 				if (!this.unique) {
@@ -85,7 +112,9 @@ export default {
 
 	methods: {
 		onToggle() {
-			if (this.enforced) return
+			if (this.enforced) {
+				return
+			}
 
 			if (this.switchType === 'radio') {
 				this.checked = true
@@ -98,6 +127,7 @@ export default {
 	},
 }
 </script>
+
 <style lang="scss" scoped>
 .theming__preview {
 	// We make previews on 16/10 screens

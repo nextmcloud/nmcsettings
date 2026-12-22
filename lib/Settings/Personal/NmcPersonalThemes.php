@@ -69,6 +69,7 @@ class NmcPersonalThemes implements ISettings {
 			true,
 		);
 
+		Util::addStyle('nmcsettings', 'nmcsettings-themes');
 		Util::addScript(
 			Application::APP_ID,
 			'nmcsettings-themes',

@@ -1,14 +1,16 @@
 <template>
 	<div v-if="!adding" class="row spacing">
 		<!-- Port to TextField component when available -->
-		<input v-model="deviceName"
+		<input
+			v-model="deviceName"
 			type="text"
 			:maxlength="120"
 			:disabled="loading"
 			:placeholder="t('nmcsettings', 'Session name')"
 			@keydown.enter="submit">
-		<NcButton :disabled="loading || deviceName.length === 0"
-			type="primary"
+		<NcButton
+			:disabled="loading || deviceName.length === 0"
+			variant="primary"
 			@click="submit">
 			{{ t('nmcsettings', 'Create new session') }}
 		</NcButton>
@@ -18,7 +20,8 @@
 		{{ t('nmcsettings', 'For security reasons this password will only be shown once.') }}
 		<div class="app-password-row">
 			<label for="app-username" class="app-password-label">{{ t('nmcsettings', 'Username') }}</label>
-			<input id="app-username"
+			<input
+				id="app-username"
 				:value="loginName"
 				type="text"
 				class="monospaced"
@@ -27,14 +30,16 @@
 		</div>
 		<div class="app-password-row">
 			<label for="app-password" class="app-password-label">{{ t('nmcsettings', 'Password') }}</label>
-			<input id="app-password"
+			<input
+				id="app-password"
 				ref="appPassword"
 				:value="appPassword"
 				type="text"
 				class="monospaced"
 				readonly="readonly"
 				@focus="selectInput">
-			<NcButton type="tertiary"
+			<NcButton
+				variant="tertiary"
 				:title="copyTooltipOptions"
 				:aria-label="copyTooltipOptions"
 				@click="copyPassword">
@@ -47,11 +52,13 @@
 		<div class="app-password-row">
 			<div class="row-left">
 				<span class="app-password-label" />
-				<a v-if="!showQR"
+				<a
+					v-if="!showQR"
 					@click="showQR = true">
 					{{ t('nmcsettings', 'Show QR code') }}
 				</a>
-				<QR v-else
+				<QR
+					v-else
 					:value="qrUrl" />
 			</div>
 			<div class="row-right">
@@ -64,15 +71,16 @@
 </template>
 
 <script>
-import QR from '@chenfengyuan/vue-qrcode' // eslint-disable-line n/no-unpublished-import
-import { confirmPassword } from '@nextcloud/password-confirmation' // eslint-disable-line n/no-unpublished-import
-import '@nextcloud/password-confirmation/dist/style.css' // eslint-disable-line n/no-unpublished-import
-import { showError } from '@nextcloud/dialogs' // eslint-disable-line n/no-extraneous-import
+import QR from '@chenfengyuan/vue-qrcode'
+import { showError } from '@nextcloud/dialogs'
+import { confirmPassword } from '@nextcloud/password-confirmation'
 import { getRootUrl } from '@nextcloud/router'
-import NcButton from '@nextcloud/vue/dist/Components/NcButton.js' // eslint-disable-line n/no-missing-import
+import NcButton from '@nextcloud/vue/components/NcButton'
+import Check from 'vue-material-design-icons/Check.vue'
+import ContentCopy from 'vue-material-design-icons/ContentCopy.vue'
+import logger from '../logger.js'
 
-import Check from 'vue-material-design-icons/Check.vue' // eslint-disable-line n/no-extraneous-import
-import ContentCopy from 'vue-material-design-icons/ContentCopy.vue' // eslint-disable-line n/no-extraneous-import
+import '@nextcloud/password-confirmation/style.css'
 
 export default {
 	name: 'AuthTokenSetupDialogue',
@@ -82,12 +90,14 @@ export default {
 		NcButton,
 		QR,
 	},
+
 	props: {
 		add: {
 			type: Function,
 			required: true,
 		},
 	},
+
 	data() {
 		return {
 			adding: false,
@@ -100,6 +110,7 @@ export default {
 			qrUrl: '',
 		}
 	},
+
 	computed: {
 		copyTooltipOptions() {
 			if (this.copied) {
@@ -108,17 +119,19 @@ export default {
 			return t('nmcsettings', 'Copy Password')
 		},
 	},
+
 	methods: {
 		selectInput(e) {
 			e.currentTarget.select()
 		},
+
 		submit() {
 			confirmPassword()
 				.then(() => {
 					this.loading = true
 					return this.add(this.deviceName)
 				})
-				.then(token => {
+				.then((token) => {
 					this.adding = true
 					this.loginName = token.loginName
 					this.appPassword = token.token
@@ -130,20 +143,21 @@ export default {
 						this.$refs.appPassword.select()
 					})
 				})
-				.catch(err => {
-					console.error('could not create a new app password', err)
+				.catch((err) => {
+					logger.error('Could not create app password', { status: err?.response?.status, code: err?.code })
 					showError(t('nmcsettings', 'Error while creating device token'))
 
 					this.reset()
 				})
 		},
+
 		async copyPassword() {
 			try {
 				await navigator.clipboard.writeText(this.appPassword)
 				this.copied = true
 			} catch (e) {
 				this.copied = false
-				console.error(e)
+				logger.error('Could not copy app password', { name: e?.name })
 				showError(t('nmcsettings', 'Could not copy app password. Please copy it manually.'))
 			} finally {
 				setTimeout(() => {
@@ -151,6 +165,7 @@ export default {
 				}, 4000)
 			}
 		},
+
 		reset() {
 			this.adding = false
 			this.loading = false

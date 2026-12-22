@@ -11,9 +11,11 @@ export default {
 			required: true,
 		},
 	},
+
 	mounted() {
 		this.redirect()
 	},
+
 	methods: {
 		redirect() {
 			window.location.href = this.url

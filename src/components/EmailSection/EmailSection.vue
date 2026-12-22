@@ -3,29 +3,32 @@
 		<div class="headerbar-label">
 			<label :for="inputId" class="primary-email-label">{{ primaryEmail.readable }}</label>
 		</div>
-		<EmailPrimary :primary="true"
-			:scope.sync="primaryEmail.scope"
-			:email.sync="primaryEmail.value"
-			:active-notification-email.sync="notificationEmail"
-			@update:email="onUpdateEmail"
-			@update:notification-email="onUpdateNotificationEmail" />
+		<EmailPrimary
+			:primary="true"
+			:scope="primaryEmail.scope"
+			:email="primaryEmail.value"
+			:activeNotificationEmail="notificationEmail"
+			@update:email="onPrimaryEmailChange"
+			@update:notificationEmail="onUpdateNotificationEmail" />
 
 		<template v-if="additionalEmails.length">
 			<em class="additional-emails-label">{{ t('nmcsettings', 'Additional emails') }}</em>
 			<!-- TODO use unique key for additional email when uniqueness can be guaranteed, see https://github.com/nextcloud/server/issues/26866 -->
-			<Email v-for="(additionalEmail, index) in additionalEmails"
+			<Email
+				v-for="(additionalEmail, index) in additionalEmails"
 				:key="additionalEmail.key"
 				:index="index"
-				:scope.sync="additionalEmail.scope"
-				:email.sync="additionalEmail.value"
-				:local-verification-state="parseInt(additionalEmail.locallyVerified, 10)"
-				:active-notification-email.sync="notificationEmail"
-				@update:email="onUpdateEmail"
-				@update:notification-email="onUpdateNotificationEmail"
-				@delete-additional-email="onDeleteAdditionalEmail(index)" />
+				:scope="additionalEmail.scope"
+				:email="additionalEmail.value"
+				:localVerificationState="parseInt(additionalEmail.locallyVerified, 10)"
+				:activeNotificationEmail="notificationEmail"
+				@update:email="onAdditionalEmailChange(additionalEmail, $event)"
+				@update:notificationEmail="onUpdateNotificationEmail"
+				@deleteAdditionalEmail="onDeleteAdditionalEmail(index)" />
 		</template>
 
-		<NcButton type="tertiary"
+		<NcButton
+			variant="tertiary"
 			:disabled="!isValidSection"
 			:aria-label="t('nmcsettings', 'Add additional email')"
 			@click.stop.prevent="onAddAdditionalEmail">
@@ -38,20 +41,17 @@
 </template>
 
 <script>
-import { translate as t } from '@nextcloud/l10n'
 import { loadState } from '@nextcloud/initial-state'
-
-import { convertEmailDomainToUnicode } from '../../utils/email.js'
-
+import { translate as t } from '@nextcloud/l10n'
+import NcButton from '@nextcloud/vue/components/NcButton'
+import Plus from 'vue-material-design-icons/Plus.vue'
 import Email from './Email.vue'
 import EmailPrimary from './EmailPrimary.vue'
-import NcButton from '@nextcloud/vue/dist/Components/NcButton.js'
-import Plus from 'vue-material-design-icons/Plus.vue'
-
 import { ACCOUNT_PROPERTY_READABLE_ENUM, DEFAULT_ADDITIONAL_EMAIL_SCOPE, NAME_READABLE_ENUM } from '../../constants/AccountPropertyConstants.js'
-import { savePrimaryEmail, removeAdditionalEmail } from '../../service/PersonalInfo/EmailService.js'
-import { validateEmail } from '../../utils/validate.js'
+import { removeAdditionalEmail, savePrimaryEmail } from '../../service/PersonalInfo/EmailService.js'
+import { convertEmailDomainToUnicode } from '../../utils/email.js'
 import { handleError } from '../../utils/handlers.js'
+import { validateEmail } from '../../utils/validate.js'
 
 const { emailMap: { additionalEmails, primaryEmail, notificationEmail } } = loadState('nmcsettings', 'personalInfoParameters', {})
 const { displayNameChangeSupported } = loadState('nmcsettings', 'accountParameters', {})
@@ -66,14 +66,17 @@ export default {
 		Plus,
 	},
 
+	emits: ['addAdditional'],
+
 	data() {
 		return {
 			accountProperty: ACCOUNT_PROPERTY_READABLE_ENUM.EMAIL,
-			additionalEmails: additionalEmails.map(properties => ({
+			additionalEmails: additionalEmails.map((properties) => ({
 				...properties,
 				key: this.generateUniqueKey(),
 				value: convertEmailDomainToUnicode(properties.value),
 			})),
+
 			displayNameChangeSupported,
 			primaryEmail: { ...primaryEmail, readable: NAME_READABLE_ENUM[primaryEmail.name], value: convertEmailDomainToUnicode(primaryEmail.value) },
 			notificationEmail: convertEmailDomainToUnicode(notificationEmail),
@@ -101,6 +104,7 @@ export default {
 			get() {
 				return this.primaryEmail.value
 			},
+
 			set(value) {
 				this.primaryEmail.value = value
 			},
@@ -109,7 +113,7 @@ export default {
 
 	methods: {
 		onAddAdditional() {
-			this.$emit('add-additional')
+			this.$emit('addAdditional')
 		},
 
 		onAddAdditionalEmail() {
@@ -119,7 +123,19 @@ export default {
 		},
 
 		onDeleteAdditionalEmail(index) {
-			this.$delete(this.additionalEmails, index)
+			if (index >= 0 && index < this.additionalEmails.length) {
+				this.additionalEmails.splice(index, 1)
+			}
+		},
+
+		onPrimaryEmailChange(email) {
+			this.primaryEmail.value = email
+			return this.onUpdateEmail()
+		},
+
+		onAdditionalEmailChange(additionalEmail, email) {
+			additionalEmail.value = email
+			return this.onUpdateEmail()
 		},
 
 		async onUpdateEmail() {
@@ -163,7 +179,7 @@ export default {
 
 		handleDeleteFirstAdditionalEmail(status) {
 			if (status === 'ok') {
-				this.$delete(this.additionalEmails, 0)
+				this.additionalEmails.splice(0, 1)
 			} else {
 				this.handleResponse(
 					'error',
@@ -191,7 +207,7 @@ export default {
 section {
 	padding: 10px 10px;
 
-	&::v-deep button:disabled {
+	:deep(button:disabled) {
 		cursor: default;
 	}
 

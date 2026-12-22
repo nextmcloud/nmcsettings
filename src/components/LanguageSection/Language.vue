@@ -1,15 +1,18 @@
 <template>
 	<div class="language">
-		<select :id="inputId"
+		<select
+			:id="inputId"
 			:placeholder="t('nmcsettings', 'Language')"
 			@change="onLanguageChange">
-			<option v-for="commonLanguage in commonLanguages"
+			<option
+				v-for="commonLanguage in commonLanguages"
 				:key="commonLanguage.code"
 				:selected="language.code === commonLanguage.code"
 				:value="commonLanguage.code">
 				{{ shortenLanguage(commonLanguage.name) }}
 			</option>
-			<option v-for="otherLanguage in otherLanguages"
+			<option
+				v-for="otherLanguage in otherLanguages"
 				:key="otherLanguage.code"
 				:selected="language.code === otherLanguage.code"
 				:value="otherLanguage.code">
@@ -22,30 +25,35 @@
 <script>
 import { ACCOUNT_SETTING_PROPERTY_ENUM } from '../../constants/AccountPropertyConstants.js'
 import { savePrimaryAccountProperty } from '../../service/PersonalInfo/PersonalInfoService.js'
-import { validateLanguage } from '../../utils/validate.js'
 import { handleError } from '../../utils/handlers.js'
+import { validateLanguage } from '../../utils/validate.js'
 
 export default {
-	name: 'Language',
+	name: 'AccountLanguage',
 
 	props: {
 		inputId: {
 			type: String,
 			default: null,
 		},
+
 		commonLanguages: {
 			type: Array,
 			required: true,
 		},
+
 		otherLanguages: {
 			type: Array,
 			required: true,
 		},
+
 		language: {
 			type: Object,
 			required: true,
 		},
 	},
+
+	emits: ['update:language'],
 
 	data() {
 		return {

@@ -1,7 +1,8 @@
 <template>
 	<div>
 		<div class="email">
-			<input :id="inputId"
+			<input
+				:id="inputId"
 				ref="email"
 				type="email"
 				:aria-describedby="helperText ? `${inputId}-helper-text` : ''"
@@ -19,12 +20,14 @@
 					<AlertOctagon v-else-if="showErrorIcon" :size="20" />
 				</transition>
 
-				<NcActions class="email__actions"
+				<NcActions
+					class="email__actions"
 					:aria-label="t('nmcsettings', 'Email options')"
-					:force-menu="true">
-					<NcActionButton v-if="!isNotificationEmail"
+					:forceMenu="true">
+					<NcActionButton
+						v-if="!isNotificationEmail"
 						:aria-label="setNotificationMailLabel"
-						:close-after-click="true"
+						:closeAfterClick="true"
 						:disabled="setNotificationMailDisabled"
 						icon="icon-auto-login"
 						@click.stop.prevent="setNotificationMail">
@@ -42,13 +45,12 @@
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcActions, NcActionButton } from '@nextcloud/vue'
+import { NcActionButton, NcActions } from '@nextcloud/vue'
 import AlertOctagon from 'vue-material-design-icons/AlertOctagon.vue'
 import Check from 'vue-material-design-icons/Check.vue'
-
-import { handleError } from '../../utils/handlers.js'
 import { ACCOUNT_PROPERTY_READABLE_ENUM, VERIFICATION_ENUM } from '../../constants/AccountPropertyConstants.js'
 import { saveNotificationEmail } from '../../service/PersonalInfo/EmailService.js'
+import { handleError } from '../../utils/handlers.js'
 
 export default {
 	name: 'EmailPrimary',
@@ -65,23 +67,29 @@ export default {
 			type: String,
 			required: true,
 		},
+
 		index: {
 			type: Number,
 			default: 0,
 		},
+
 		primary: {
 			type: Boolean,
 			default: false,
 		},
+
 		activeNotificationEmail: {
 			type: String,
 			default: '',
 		},
+
 		localVerificationState: {
 			type: Number,
 			default: VERIFICATION_ENUM.NOT_VERIFIED,
 		},
 	},
+
+	emits: ['update:notificationEmail'],
 
 	data() {
 		return {
@@ -138,19 +146,19 @@ export default {
 	methods: {
 
 		async setNotificationMail() {
-		  try {
-			  const newNotificationMailValue = (this.primary || this.isNotificationEmail) ? '' : this.initialEmail
-			  const responseData = await saveNotificationEmail(newNotificationMailValue)
-			  this.handleResponse({
-				  notificationEmail: newNotificationMailValue,
-				  status: responseData.ocs?.meta?.status,
-			  })
-		  } catch (e) {
-			  this.handleResponse({
-				  errorMessage: 'Unable to choose this email for notifications',
-				  error: e,
-			  })
-		  }
+			try {
+				const newNotificationMailValue = (this.primary || this.isNotificationEmail) ? '' : this.initialEmail
+				const responseData = await saveNotificationEmail(newNotificationMailValue)
+				this.handleResponse({
+					notificationEmail: newNotificationMailValue,
+					status: responseData.ocs?.meta?.status,
+				})
+			} catch (e) {
+				this.handleResponse({
+					errorMessage: 'Unable to choose this email for notifications',
+					error: e,
+				})
+			}
 		},
 
 		handleResponse({ email, notificationEmail, status, errorMessage, error }) {
@@ -159,14 +167,18 @@ export default {
 				if (email) {
 					this.initialEmail = email
 				} else if (notificationEmail !== undefined) {
-					this.$emit('update:notification-email', notificationEmail)
+					this.$emit('update:notificationEmail', notificationEmail)
 				}
 				this.showCheckmarkIcon = true
-				setTimeout(() => { this.showCheckmarkIcon = false }, 2000)
+				setTimeout(() => {
+					this.showCheckmarkIcon = false
+				}, 2000)
 			} else {
 				handleError(error, errorMessage)
 				this.showErrorIcon = true
-				setTimeout(() => { this.showErrorIcon = false }, 2000)
+				setTimeout(() => {
+					this.showErrorIcon = false
+				}, 2000)
 			}
 		},
 	},
@@ -201,7 +213,7 @@ export default {
 				opacity: 0.8 !important;
 			}
 
-			&::v-deep button {
+			:deep(button) {
 				height: 30px !important;
 				min-height: 30px !important;
 				width: 30px !important;

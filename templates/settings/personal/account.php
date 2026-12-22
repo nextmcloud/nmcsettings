@@ -4,6 +4,7 @@ declare(strict_types=1);
 /** @var \OCP\IL10N $l */
 /** @var array $_ */
 
+style('nmcsettings', 'nmcsettings-account');
 script('nmcsettings', ['nmcsettings-account']);
 ?>
 

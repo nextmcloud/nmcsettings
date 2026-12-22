@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+style('nmcsettings', 'nmcsettings-sessions');
 script('nmcsettings', ['nmcsettings-sessions']);
 ?>
 

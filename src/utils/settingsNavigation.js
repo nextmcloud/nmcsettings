@@ -4,8 +4,8 @@ const previousDisplays = new WeakMap()
 /**
  * Parse a same-origin settings URL.
  *
- * @param {string|null} href
- * @param {string} base
+ * @param {string|null} href Link URL to inspect
+ * @param {string} base Base URL for resolving relative links
  * @return {URL|null}
  */
 function parseSettingsUrl(href, base) {
@@ -27,8 +27,8 @@ function parseSettingsUrl(href, base) {
 /**
  * Determine whether a personal settings section should be hidden.
  *
- * @param {string|null} href
- * @param {string} base
+ * @param {string|null} href Link URL to inspect
+ * @param {string} base Base URL for resolving relative links
  * @return {boolean}
  */
 export function isHiddenPersonalSection(href, base = document.baseURI) {
@@ -48,8 +48,8 @@ export function isHiddenPersonalSection(href, base = document.baseURI) {
 /**
  * Change an element's visibility without removing Vue-owned nodes.
  *
- * @param {HTMLElement} element
- * @param {boolean} hidden
+ * @param {HTMLElement} element Navigation element
+ * @param {boolean} hidden Whether the element should be hidden
  */
 function setHidden(element, hidden) {
 	if (hidden) {
@@ -67,12 +67,12 @@ function setHidden(element, hidden) {
 /**
  * Filter the settings navigation.
  *
- * @param {HTMLElement} navigation
+ * @param {HTMLElement} navigation Settings navigation container
  */
 export function filterVueNavigation(navigation) {
 	const base = navigation.ownerDocument.baseURI
 
-	navigation.querySelectorAll('li.app-navigation-entry-wrapper').forEach(entry => {
+	navigation.querySelectorAll('li.app-navigation-entry-wrapper').forEach((entry) => {
 		const link = entry.querySelector('a')
 
 		setHidden(
@@ -82,12 +82,12 @@ export function filterVueNavigation(navigation) {
 	})
 
 	const hasAdminSections = Array.from(navigation.querySelectorAll('a[href]'))
-		.some(link => {
+		.some((link) => {
 			const url = parseSettingsUrl(link.getAttribute('href'), base)
 			return url !== null && /\/settings\/admin(?:\/|$)/.test(url.pathname)
 		})
 
-	navigation.querySelectorAll('.app-navigation-caption').forEach(caption => {
+	navigation.querySelectorAll('.app-navigation-caption').forEach((caption) => {
 		setHidden(caption, !hasAdminSections)
 	})
 }
@@ -95,8 +95,8 @@ export function filterVueNavigation(navigation) {
 /**
  * Wait for Vue navigation and handle subsequent navigation updates.
  *
- * @param {Document} doc
- * @return {Function}
+ * @param {Document} doc Document containing the settings navigation
+ * @return {() => void} Function to disconnect the observer
  */
 export function observeVueNavigation(doc = document) {
 	let observer

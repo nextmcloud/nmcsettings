@@ -1,6 +1,7 @@
 <template>
 	<div>
-		<li v-for="item in items"
+		<li
+			v-for="item in items"
 			:id="item.id"
 			:key="item.id"
 			class="menu-entry">
@@ -21,11 +22,13 @@ export default {
 			required: true,
 		},
 	},
+
 	data() {
 		return {
 			items: this.menuItems,
 		}
 	},
+
 	methods: {
 		t: translate,
 	},

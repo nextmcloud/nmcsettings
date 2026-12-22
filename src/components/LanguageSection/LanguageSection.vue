@@ -5,10 +5,11 @@
 		</div>
 
 		<template v-if="isEditable">
-			<Language :input-id="inputId"
-				:common-languages="commonLanguages"
-				:other-languages="otherLanguages"
-				:language.sync="language" />
+			<Language
+				v-model:language="language"
+				:inputId="inputId"
+				:commonLanguages="commonLanguages"
+				:otherLanguages="otherLanguages" />
 		</template>
 
 		<span v-else-if="language">{{ language.name }}</span>
@@ -20,11 +21,9 @@
 </template>
 
 <script>
-import { translate as t } from '@nextcloud/l10n'
 import { loadState } from '@nextcloud/initial-state'
-
+import { translate as t } from '@nextcloud/l10n'
 import Language from './Language.vue'
-
 import { ACCOUNT_SETTING_PROPERTY_ENUM, ACCOUNT_SETTING_PROPERTY_READABLE_ENUM } from '../../constants/AccountPropertyConstants.js'
 
 const {
@@ -87,7 +86,7 @@ export default {
 section {
 	padding: 10px 10px;
 
-	&::v-deep button:disabled {
+	:deep(button:disabled) {
 		cursor: default;
 	}
 }

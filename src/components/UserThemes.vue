@@ -23,8 +23,9 @@
 
 <template>
 	<section>
-		<NcSettingsSection :name="t('nmcsettings', 'Appearance')"
-			:limit-width="false"
+		<NcSettingsSection
+			:name="t('nmcsettings', 'Appearance')"
+
 			class="theming">
 			<!-- eslint-disable-next-line vue/no-v-html -->
 			<p v-html="description" />
@@ -37,7 +38,8 @@
 			<p v-html="themedescription" />
 
 			<div class="theming__preview-list">
-				<ItemPreview v-for="theme in themes"
+				<ItemPreview
+					v-for="theme in themes"
 					:key="theme.id"
 					:enforced="theme.id === enforceTheme"
 					:selected="selectedTheme.id === theme.id"
@@ -51,22 +53,20 @@
 </template>
 
 <script>
+import axios from '@nextcloud/axios'
+import { showError } from '@nextcloud/dialogs'
+import { loadState } from '@nextcloud/initial-state'
 import { translate as t } from '@nextcloud/l10n'
 import { generateOcsUrl } from '@nextcloud/router'
-import { loadState } from '@nextcloud/initial-state'
-import axios from '@nextcloud/axios'
-import { showError } from '@nextcloud/dialogs' // eslint-disable-line n/no-extraneous-import
-import NcSettingsSection from '@nextcloud/vue/dist/Components/NcSettingsSection.js'
-
+import NcSettingsSection from '@nextcloud/vue/components/NcSettingsSection'
 import ItemPreview from './ItemPreview.vue'
+import logger from '../logger.js'
 
 const availableThemes = loadState('nmcsettings', 'themes', [])
 const enforceTheme = loadState('nmcsettings', 'enforceTheme', '')
 const shortcutsDisabled = loadState('theming', 'shortcutsDisabled', false)
 
 const isUserThemingDisabled = loadState('nmcsettings', 'isUserThemingDisabled')
-
-console.debug('Available themes', availableThemes)
 
 export default {
 	name: 'UserThemes',
@@ -87,16 +87,16 @@ export default {
 
 	computed: {
 		themes() {
-			return this.availableThemes.filter(theme => theme.type === 1)
+			return this.availableThemes.filter((theme) => theme.type === 1)
 		},
 
 		fonts() {
-			return this.availableThemes.filter(theme => theme.type === 2)
+			return this.availableThemes.filter((theme) => theme.type === 2)
 		},
 
 		// Selected theme, fallback on first (default) if none
 		selectedTheme() {
-			return this.themes.find(theme => theme.enabled === true) || this.themes[0]
+			return this.themes.find((theme) => theme.enabled === true) || this.themes[0]
 		},
 
 		description() {
@@ -130,10 +130,12 @@ export default {
 	methods: {
 
 		changeTheme({ enabled, id }) {
-			if (this.enforceTheme) return
+			if (this.enforceTheme) {
+				return
+			}
 
 			// Reset selected and select new one
-			this.themes.forEach(theme => {
+			this.themes.forEach((theme) => {
 				if (theme.id === id && enabled) {
 					theme.enabled = true
 					return
@@ -147,7 +149,7 @@ export default {
 
 		changeFont({ enabled, id }) {
 			// Reset selected and select new one
-			this.fonts.forEach(font => {
+			this.fonts.forEach((font) => {
 				if (font.id === id && enabled) {
 					font.enabled = true
 					return
@@ -183,13 +185,13 @@ export default {
 		},
 
 		updateBodyAttributes() {
-			const enabledThemesIDs = this.themes.filter(theme => theme.enabled === true).map(theme => theme.id)
-			const enabledFontsIDs = this.fonts.filter(font => font.enabled === true).map(font => font.id)
+			const enabledThemesIDs = this.themes.filter((theme) => theme.enabled === true).map((theme) => theme.id)
+			const enabledFontsIDs = this.fonts.filter((font) => font.enabled === true).map((font) => font.id)
 
-			this.themes.forEach(theme => {
+			this.themes.forEach((theme) => {
 				document.body.toggleAttribute(`data-theme-${theme.id}`, theme.enabled)
 			})
-			this.fonts.forEach(font => {
+			this.fonts.forEach((font) => {
 				document.body.toggleAttribute(`data-theme-${font.id}`, font.enabled)
 			})
 
@@ -216,9 +218,8 @@ export default {
 						method: 'DELETE',
 					})
 				}
-
 			} catch (err) {
-				console.error(err, err.response)
+				logger.error('Could not update theme', { status: err?.response?.status, code: err?.code })
 				showError(t('nmcsettings', 'Unable to apply the setting.'))
 			}
 		},
@@ -237,7 +238,7 @@ export default {
 	}
 
 	// Proper highlight for links and focus feedback
-	&::v-deep a {
+	:deep(a) {
 		font-weight: bold;
 
 		&:hover,
