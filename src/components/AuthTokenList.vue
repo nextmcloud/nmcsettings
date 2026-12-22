@@ -30,10 +30,11 @@
 			</tr>
 		</thead>
 		<tbody class="token-list">
-			<AuthToken v-for="token in sortedTokens"
+			<AuthToken
+				v-for="token in sortedTokens"
 				:key="token.id"
 				:token="token"
-				@toggle-scope="toggleScope"
+				@toggleScope="toggleScope"
 				@rename="rename"
 				@delete="onDelete"
 				@wipe="onWipe" />
@@ -49,12 +50,16 @@ export default {
 	components: {
 		AuthToken,
 	},
+
 	props: {
 		tokens: {
 			type: Array,
 			required: true,
 		},
 	},
+
+	emits: ['delete', 'rename', 'toggleScope', 'wipe'],
+
 	computed: {
 		sortedTokens() {
 			return this.tokens.slice().sort((t1, t2) => {
@@ -64,19 +69,23 @@ export default {
 			})
 		},
 	},
+
 	methods: {
 		toggleScope(token, scope, value) {
 			// Just pass it on
-			this.$emit('toggle-scope', token, scope, value)
+			this.$emit('toggleScope', token, scope, value)
 		},
+
 		rename(token, newName) {
 			// Just pass it on
 			this.$emit('rename', token, newName)
 		},
+
 		onDelete(token) {
 			// Just pass it on
 			this.$emit('delete', token)
 		},
+
 		onWipe(token) {
 			// Just pass it on
 			this.$emit('wipe', token)

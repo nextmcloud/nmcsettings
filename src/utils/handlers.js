@@ -1,13 +1,12 @@
 import { showError } from '@nextcloud/dialogs'
 import { translate as t } from '@nextcloud/l10n'
-
 import logger from '../logger.js'
 
 /**
  * @param {import('axios').AxiosError} error the error
  * @param {string?} message the message to display
  */
-export const handleError = (error, message) => {
+export function handleError(error, message) {
 	let fullMessage = ''
 
 	if (message) {

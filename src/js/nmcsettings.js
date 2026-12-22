@@ -1,9 +1,10 @@
 import { observeVueNavigation } from '../utils/settingsNavigation.js'
 
 window.addEventListener('DOMContentLoaded', function() {
-
 	const settingsBody = document.getElementById('body-settings')
-	if (!settingsBody) return
+	if (!settingsBody) {
+		return
+	}
 
 	if (document.querySelector('[data-section-type]') === null) {
 		observeVueNavigation()

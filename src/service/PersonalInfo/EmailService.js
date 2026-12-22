@@ -1,11 +1,12 @@
-import axios from '@nextcloud/axios'
 import { getCurrentUser } from '@nextcloud/auth'
-import { generateOcsUrl } from '@nextcloud/router'
+import axios from '@nextcloud/axios'
 import { confirmPassword } from '@nextcloud/password-confirmation'
-import '@nextcloud/password-confirmation/dist/style.css'
+import { generateOcsUrl } from '@nextcloud/router'
+import { ACCOUNT_PROPERTY_ENUM, SCOPE_SUFFIX } from '../../constants/AccountPropertyConstants.js'
 import { convertEmailDomainToASCII } from '../../utils/email.js'
 import { validateEmail } from '../../utils/validate.js'
-import { ACCOUNT_PROPERTY_ENUM, SCOPE_SUFFIX } from '../../constants/AccountPropertyConstants.js'
+
+import '@nextcloud/password-confirmation/style.css'
 
 /**
  * Save the primary email of the user
@@ -13,7 +14,7 @@ import { ACCOUNT_PROPERTY_ENUM, SCOPE_SUFFIX } from '../../constants/AccountProp
  * @param {string} email the primary email
  * @return {object}
  */
-export const savePrimaryEmail = async (email) => {
+export async function savePrimaryEmail(email) {
 	if (email !== '' && !validateEmail(email)) {
 		throw new Error('Invalid email address')
 	}
@@ -39,7 +40,7 @@ export const savePrimaryEmail = async (email) => {
  * @param {string} email the additional email
  * @return {object}
  */
-export const saveAdditionalEmail = async (email) => {
+export async function saveAdditionalEmail(email) {
 	if (!validateEmail(email)) {
 		throw new Error('Invalid email address')
 	}
@@ -63,7 +64,7 @@ export const saveAdditionalEmail = async (email) => {
  * @param {string} email the notification email
  * @return {object}
  */
-export const saveNotificationEmail = async (email) => {
+export async function saveNotificationEmail(email) {
 	if (email !== '' && !validateEmail(email)) {
 		throw new Error('Invalid email address')
 	}
@@ -87,7 +88,7 @@ export const saveNotificationEmail = async (email) => {
  * @param {string} email the additional email
  * @return {object}
  */
-export const removeAdditionalEmail = async (email) => {
+export async function removeAdditionalEmail(email) {
 	const userId = getCurrentUser().uid
 	const url = generateOcsUrl('cloud/users/{userId}/{collection}', { userId, collection: ACCOUNT_PROPERTY_ENUM.EMAIL_COLLECTION })
 
@@ -108,7 +109,7 @@ export const removeAdditionalEmail = async (email) => {
  * @param {string} newEmail the new additional email
  * @return {object}
  */
-export const updateAdditionalEmail = async (prevEmail, newEmail) => {
+export async function updateAdditionalEmail(prevEmail, newEmail) {
 	if (newEmail !== '' && !validateEmail(newEmail)) {
 		throw new Error('Invalid email address')
 	}
@@ -124,7 +125,6 @@ export const updateAdditionalEmail = async (prevEmail, newEmail) => {
 	})
 
 	return res.data
-
 }
 
 /**
@@ -133,7 +133,7 @@ export const updateAdditionalEmail = async (prevEmail, newEmail) => {
  * @param {string} scope the federation scope
  * @return {object}
  */
-export const savePrimaryEmailScope = async (scope) => {
+export async function savePrimaryEmailScope(scope) {
 	const userId = getCurrentUser().uid
 	const url = generateOcsUrl('cloud/users/{userId}', { userId })
 
@@ -154,7 +154,7 @@ export const savePrimaryEmailScope = async (scope) => {
  * @param {string} scope the federation scope
  * @return {object}
  */
-export const saveAdditionalEmailScope = async (email, scope) => {
+export async function saveAdditionalEmailScope(email, scope) {
 	const userId = getCurrentUser().uid
 	const url = generateOcsUrl('cloud/users/{userId}/{collectionScope}', { userId, collectionScope: `${ACCOUNT_PROPERTY_ENUM.EMAIL_COLLECTION}${SCOPE_SUFFIX}` })
 

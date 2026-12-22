@@ -1,14 +1,7 @@
-import Vue from 'vue'
-import { getRequestToken } from '@nextcloud/auth'
 import { generateUrl } from '@nextcloud/router'
-
 import EmptySettingsContent from '../components/EmptySettingsContent.vue'
+import { createSettingsApp } from '../utils/createSettingsApp.js'
 
-__webpack_nonce__ = btoa(getRequestToken()) // eslint-disable-line
-
-const EmptySettingsView = Vue.extend(EmptySettingsContent)
-new EmptySettingsView({
-	propsData: {
-		url: generateUrl('/settings/user/account'),
-	},
-}).$mount('#app-content')
+createSettingsApp(EmptySettingsContent, {
+	url: generateUrl('/settings/user/account'),
+}).mount('#app-content')

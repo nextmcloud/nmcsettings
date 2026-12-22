@@ -20,13 +20,15 @@
   -->
 
 <template>
-	<tr :data-id="token.id"
+	<tr
+		:data-id="token.id"
 		:class="wiping">
 		<td class="client">
 			<div :class="iconName.icon" />
 		</td>
 		<td class="token-name">
-			<input v-if="token.canRename && renaming"
+			<input
+				v-if="token.canRename && renaming"
 				ref="input"
 				v-model="newName"
 				type="text"
@@ -34,23 +36,26 @@
 				@change="rename"
 				@keyup.esc="cancelRename">
 			<span v-else>{{ iconName.name }}</span>
-			<span v-if="wiping" class="wiping-warning">({{ t('nmcsettings', 'Marked for remote wipe') }})</span>
+			<span v-if="wiping" class="wiping-warning">{{ ` (${t('nmcsettings', 'Marked for remote wipe')})` }}</span>
 		</td>
 		<td>
 			<span :title="lastActivity" class="last-activity">{{ lastActivityRelative }}</span>
 		</td>
 		<td class="more">
-			<NcActions v-if="!token.current"
+			<NcActions
+				v-if="!token.current"
+				v-model:open="actionOpen"
 				:title="t('nmcsettings', 'Device settings')"
-				:aria-label="t('nmcsettings', 'Device settings')"
-				:open.sync="actionOpen">
-				<NcActionCheckbox v-if="token.type === 1"
-					:checked="token.scope.filesystem"
-					@change.stop.prevent="$emit('toggle-scope', token, 'filesystem', !token.scope.filesystem)">
+				:aria-label="t('nmcsettings', 'Device settings')">
+				<NcActionCheckbox
+					v-if="token.type === 1"
+					:modelValue="token.scope.filesystem"
+					@update:modelValue="$emit('toggleScope', token, 'filesystem', $event)">
 					<!-- TODO: add text/longtext with some description -->
 					{{ t('nmcsettings', 'Allow filesystem access') }}
 				</NcActionCheckbox>
-				<NcActionButton v-if="token.canRename"
+				<NcActionButton
+					v-if="token.canRename"
 					icon="icon-rename"
 					@click.stop.prevent="startRename">
 					<!-- TODO: add text/longtext with some description -->
@@ -60,17 +65,20 @@
 				<!-- revoke & wipe -->
 				<template v-if="token.canDelete">
 					<template v-if="token.type !== 2">
-						<NcActionButton icon="icon-delete"
+						<NcActionButton
+							icon="icon-delete"
 							@click.stop.prevent="revoke">
 							<!-- TODO: add text/longtext with some description -->
 							{{ t('nmcsettings', 'Revoke') }}
 						</NcActionButton>
-						<NcActionButton icon="icon-delete"
+						<NcActionButton
+							icon="icon-delete"
 							@click.stop.prevent="wipe">
 							{{ t('nmcsettings', 'Wipe session') }}
 						</NcActionButton>
 					</template>
-					<NcActionButton v-else-if="token.type === 2"
+					<NcActionButton
+						v-else-if="token.type === 2"
 						icon="icon-delete"
 						:title="t('nmcsettings', 'Revoke')"
 						@click.stop.prevent="revoke">
@@ -85,9 +93,9 @@
 <script>
 import { translate as t } from '@nextcloud/l10n'
 import {
-	NcActions,
 	NcActionButton,
 	NcActionCheckbox,
+	NcActions,
 } from '@nextcloud/vue'
 
 // When using capture groups the following parts are extracted the first is used as the version number, the second as the OS
@@ -163,12 +171,16 @@ export default {
 		NcActionButton,
 		NcActionCheckbox,
 	},
+
 	props: {
 		token: {
 			type: Object,
 			required: true,
 		},
 	},
+
+	emits: ['delete', 'rename', 'toggleScope', 'wipe'],
+
 	data() {
 		return {
 			showMore: this.token.canScope || this.token.canDelete,
@@ -177,13 +189,16 @@ export default {
 			actionOpen: false,
 		}
 	},
+
 	computed: {
 		lastActivityRelative() {
 			return OC.Util.relativeModifiedDate(this.token.lastActivity * 1000) // eslint-disable-line
 		},
+
 		lastActivity() {
 			return OC.Util.formatDate(this.token.lastActivity * 1000, 'LLL') // eslint-disable-line
 		},
+
 		iconName() {
 			// pretty format sync client user agent
 			const matches = this.token.name.match(/Mozilla\/5\.0 \((\w+)\) (?:mirall|csyncoC)\/(\d+\.\d+\.\d+)/)
@@ -223,10 +238,12 @@ export default {
 				name,
 			}
 		},
+
 		wiping() {
 			return this.token.type === 2
 		},
 	},
+
 	methods: {
 		startRename() {
 			// Close action (popover menu)
@@ -238,15 +255,20 @@ export default {
 				this.$refs.input.select()
 			})
 		},
+
 		cancelRename() {
 			this.renaming = false
 		},
+
 		revoke() {
 			this.actionOpen = false
 			this.$emit('delete', this.token)
 		},
+
 		rename() {
-			if (!this.renaming) return
+			if (!this.renaming) {
+				return
+			}
 
 			this.renaming = false
 
@@ -254,6 +276,7 @@ export default {
 				this.$emit('rename', this.token, this.newName)
 			}
 		},
+
 		wipe() {
 			this.actionOpen = false
 			this.$emit('wipe', this.token)

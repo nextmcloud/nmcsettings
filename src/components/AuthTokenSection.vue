@@ -1,8 +1,9 @@
 <template>
 	<div id="security" class="section">
 		<h2>{{ t('nmcsettings', 'Devices & sessions', {}, undefined, {sanitize: false}) }}</h2>
-		<AuthTokenList :tokens="tokens"
-			@toggle-scope="toggleTokenScope"
+		<AuthTokenList
+			:tokens="tokenList"
+			@toggleScope="toggleTokenScope"
 			@rename="rename"
 			@delete="deleteToken"
 			@wipe="wipeToken" />
@@ -17,38 +18,44 @@
 </template>
 
 <script>
-import { translate as t } from '@nextcloud/l10n'
 import axios from '@nextcloud/axios'
-import { showError } from '@nextcloud/dialogs' // eslint-disable-line n/no-extraneous-import
-import { addPasswordConfirmationInterceptors, confirmPassword, PwdConfirmationMode } from '@nextcloud/password-confirmation-strict'
-import '@nextcloud/password-confirmation-strict/style.css' // eslint-disable-line import/no-unresolved -- Resolved via package exports by webpack
+import { showConfirmation, showError } from '@nextcloud/dialogs'
+import { translate as t } from '@nextcloud/l10n'
+import { addPasswordConfirmationInterceptors, confirmPassword, PwdConfirmationMode } from '@nextcloud/password-confirmation'
 import { generateUrl } from '@nextcloud/router'
-
 import AuthTokenList from './AuthTokenList.vue'
 import AuthTokenSetupDialogue from './AuthTokenSetupDialogue.vue'
+import logger from '../logger.js'
+
+import '@nextcloud/password-confirmation/style.css'
 
 addPasswordConfirmationInterceptors(axios)
 
-const confirm = () => {
-	return new Promise(resolve => {
-		OC.dialogs.confirm(
-			t('nmcsettings', 'Do you really want to wipe your data from this device?'),
-			t('nmcsettings', 'Confirm wipe'),
-			resolve,
-			true,
-		)
+/**
+ * Request explicit confirmation before remotely wiping a device.
+ */
+function confirm() {
+	return showConfirmation({
+		name: t('nmcsettings', 'Confirm wipe'),
+		text: t('nmcsettings', 'Do you really want to wipe your data from this device?'),
+		labelConfirm: t('nmcsettings', 'Wipe session'),
+		labelReject: t('core', 'Cancel'),
+		severity: 'warning',
 	})
 }
 
 /**
  * Tap into a promise without losing the value
  *
- * @param {Function} cb the callback
- * @return {any} val the value
+ * @template T
+ * @param {(value: T) => void} cb Callback to execute
+ * @return {(value: T) => T}
  */
-const tap = cb => val => {
-	cb(val)
-	return val
+function tap(cb) {
+	return (val) => {
+		cb(val)
+		return val
+	}
 }
 
 export default {
@@ -57,49 +64,59 @@ export default {
 		AuthTokenSetupDialogue,
 		AuthTokenList,
 	},
+
 	props: {
 		tokens: {
 			type: Array,
 			required: true,
 		},
+
 		canCreateToken: {
 			type: Boolean,
 			required: true,
 		},
 	},
+
 	data() {
 		return {
 			baseUrl: generateUrl('/settings/personal/authtokens'),
+			tokenList: this.tokens.map((token) => ({
+				...token,
+				scope: { ...token.scope },
+			})),
+
+			pendingDeletionIds: new Set(),
 		}
 	},
+
 	methods: {
 		addNewToken(name) {
-			console.debug('creating a new app token', name)
+			logger.debug('Creating a new app token')
 
 			const data = {
 				name,
 			}
 			return axios.post(this.baseUrl, data, { confirmPassword: PwdConfirmationMode.Strict })
-				.then(resp => resp.data)
-				.then(tap(() => console.debug('app token created')))
-				// eslint-disable-next-line vue/no-mutating-props
-				.then(tap(data => this.tokens.push(data.deviceToken)))
-				.catch(err => {
-					console.error('could not create app password', err?.response?.status ?? err?.code)
+				.then((resp) => resp.data)
+				.then(tap(() => logger.debug('app token created')))
+				.then(tap((data) => this.tokenList.push(data.deviceToken)))
+				.catch((err) => {
+					logger.error('could not create app password', { status: err?.response?.status, code: err?.code })
 					showError(t('nmcsettings', 'Error while creating device token'))
 					throw err
 				})
 		},
+
 		toggleTokenScope(token, scope, value) {
-			console.debug('updating app token scope', token.id, scope, value)
+			logger.debug('Updating app token scope')
 
 			const oldVal = token.scope[scope]
 			token.scope[scope] = value
 
 			return this.updateToken(token)
-				.then(tap(() => console.debug('app token scope updated')))
-				.catch(err => {
-					console.error('could not update app token scope', err?.response?.status ?? err?.code)
+				.then(tap(() => logger.debug('app token scope updated')))
+				.catch((err) => {
+					logger.error('could not update app token scope', { status: err?.response?.status, code: err?.code })
 					showError(t('nmcsettings', 'Error while updating device token scope'))
 
 					// Restore
@@ -108,68 +125,68 @@ export default {
 					throw err
 				})
 		},
+
 		rename(token, newName) {
-			console.debug('renaming app token', token.id, token.name, newName)
+			logger.debug('Renaming app token')
 
 			const oldName = token.name
 			token.name = newName
 
 			return this.updateToken(token)
-				.then(tap(() => console.debug('app token name updated')))
-				.catch(err => {
-					console.error('could not update app token name', err?.response?.status ?? err?.code)
+				.then(tap(() => logger.debug('app token name updated')))
+				.catch((err) => {
+					logger.error('could not update app token name', { status: err?.response?.status, code: err?.code })
 					showError(t('nmcsettings', 'Error while updating device token name'))
 
 					// Restore
 					token.name = oldName
 				})
 		},
+
 		updateToken(token) {
 			return axios.put(this.baseUrl + '/' + token.id, token, { confirmPassword: PwdConfirmationMode.Strict })
-				.then(resp => resp.data)
+				.then((resp) => resp.data)
 		},
-		deleteToken(token) {
-			console.debug('deleting app token', token)
 
-			// eslint-disable-next-line vue/no-mutating-props
-			this.tokens = this.tokens.filter(t => t !== token)
+		async deleteToken(token) {
+			if (this.pendingDeletionIds.has(token.id)) {
+				return
+			}
 
-			return axios.delete(this.baseUrl + '/' + token.id, { confirmPassword: PwdConfirmationMode.Strict })
-				.then(resp => resp.data)
-				.then(tap(() => console.debug('app token deleted')))
-				.catch(err => {
-					console.error('could not delete app token', err?.response?.status ?? err?.code)
-					showError(t('nmcsettings', 'Error while deleting the token'))
+			this.pendingDeletionIds.add(token.id)
 
-					// Restore
-					// eslint-disable-next-line vue/no-mutating-props
-					this.tokens.push(token)
-				})
+			try {
+				await axios.delete(this.baseUrl + '/' + token.id, { confirmPassword: PwdConfirmationMode.Strict })
+				this.tokenList = this.tokenList.filter((item) => item.id !== token.id)
+				logger.debug('App token deleted')
+			} catch (err) {
+				logger.error('Could not delete app token', { status: err?.response?.status, code: err?.code })
+				showError(t('nmcsettings', 'Error while deleting the token'))
+			} finally {
+				this.pendingDeletionIds.delete(token.id)
+			}
 		},
+
 		async wipeToken(token) {
-			console.debug('wiping app token', token)
+			logger.debug('Marking app token for remote wipe')
 
 			try {
 				await confirmPassword()
 
-				if (!(await confirm())) {
-					console.debug('wipe aborted by user')
+				if ((await confirm()) !== true) {
+					logger.debug('wipe aborted by user')
 					return
 				}
 				await axios.post(this.baseUrl + '/wipe/' + token.id)
-				console.debug('app token marked for wipe')
+				logger.debug('app token marked for wipe')
 
 				token.type = 2
 				token.canRename = false
 			} catch (err) {
-				console.error('could not wipe app token', err?.response?.status ?? err?.code)
+				logger.error('could not wipe app token', { status: err?.response?.status, code: err?.code })
 				showError(t('nmcsettings', 'Error while wiping the device with the token'))
 			}
 		},
 	},
 }
 </script>
-
-<style scoped>
-
-</style>

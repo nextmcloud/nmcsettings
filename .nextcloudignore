@@ -15,5 +15,9 @@ screenshots
 /.php-cs-fixer.cache
 /.phpunit.result.cache
 /coverage/
-/jest.config.cjs
 /node_modules/
+/src/
+/.nvmrc
+/vite.config.mjs
+/vitest.config.mjs
+/eslint.config.mjs

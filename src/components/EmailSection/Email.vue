@@ -1,7 +1,8 @@
 <template>
 	<div>
 		<div class="email">
-			<input :id="inputId"
+			<input
+				:id="inputId"
 				ref="email"
 				type="text"
 				:class="setNotificationMailClass"
@@ -19,19 +20,22 @@
 					<AlertOctagon v-else-if="showErrorIcon" :size="20" />
 				</transition>
 
-				<NcActions class="email__actions"
+				<NcActions
+					class="email__actions"
 					:aria-label="t('nmcsettings', 'Email options')"
-					:force-menu="true">
-					<NcActionButton v-if="!primary || !isNotificationEmail"
+					:forceMenu="true">
+					<NcActionButton
+						v-if="!primary || !isNotificationEmail"
 						:aria-label="setNotificationMailLabel"
-						:close-after-click="true"
+						:closeAfterClick="true"
 						:disabled="setNotificationMailDisabled"
 						:icon="setNotificationMailIcon"
 						@click.stop.prevent="setNotificationMail">
 						{{ setNotificationMailLabel }}
 					</NcActionButton>
-					<NcActionButton :aria-label="deleteEmailLabel"
-						:close-after-click="true"
+					<NcActionButton
+						:aria-label="deleteEmailLabel"
+						:closeAfterClick="true"
 						:disabled="deleteDisabled"
 						icon="icon-delete"
 						@click.stop.prevent="deleteEmail">
@@ -41,7 +45,8 @@
 			</div>
 		</div>
 
-		<p v-if="helperText"
+		<p
+			v-if="helperText"
 			:id="`${inputId}-helper-text`"
 			class="email__helper-text-message email__helper-text-message--error">
 			<AlertCircle class="email__helper-text-message__icon" :size="18" />
@@ -56,13 +61,11 @@
 
 <script>
 import { translate as t } from '@nextcloud/l10n'
-import { NcActions, NcActionButton } from '@nextcloud/vue'
+import { NcActionButton, NcActions } from '@nextcloud/vue'
+import debounce from 'debounce'
 import AlertCircle from 'vue-material-design-icons/AlertCircleOutline.vue'
 import AlertOctagon from 'vue-material-design-icons/AlertOctagon.vue'
 import Check from 'vue-material-design-icons/Check.vue'
-import debounce from 'debounce'
-
-import { handleError } from '../../utils/handlers.js'
 import { ACCOUNT_PROPERTY_READABLE_ENUM, VERIFICATION_ENUM } from '../../constants/AccountPropertyConstants.js'
 import {
 	removeAdditionalEmail,
@@ -71,10 +74,11 @@ import {
 	savePrimaryEmail,
 	updateAdditionalEmail,
 } from '../../service/PersonalInfo/EmailService.js'
+import { handleError } from '../../utils/handlers.js'
 import { validateEmail } from '../../utils/validate.js'
 
 export default {
-	name: 'Email',
+	name: 'AdditionalEmail',
 
 	components: {
 		NcActions,
@@ -89,23 +93,29 @@ export default {
 			type: String,
 			required: true,
 		},
+
 		index: {
 			type: Number,
 			default: 0,
 		},
+
 		primary: {
 			type: Boolean,
 			default: false,
 		},
+
 		activeNotificationEmail: {
 			type: String,
 			default: '',
 		},
+
 		localVerificationState: {
 			type: Number,
 			default: VERIFICATION_ENUM.NOT_VERIFIED,
 		},
 	},
+
+	emits: ['deleteAdditionalEmail', 'update:email', 'update:notificationEmail'],
 
 	data() {
 		return {
@@ -114,6 +124,7 @@ export default {
 			helperText: null,
 			showCheckmarkIcon: false,
 			showErrorIcon: false,
+			debounceEmailChange: null,
 		}
 	},
 
@@ -183,6 +194,14 @@ export default {
 		},
 	},
 
+	created() {
+		this.debounceEmailChange = debounce(this.handleEmailChange, 500)
+	},
+
+	beforeUnmount() {
+		this.debounceEmailChange?.clear()
+	},
+
 	mounted() {
 		if (!this.primary && this.initialEmail === '') {
 			// $nextTick is needed here, otherwise it may not always work https://stackoverflow.com/questions/51922767/autofocus-input-on-mount-vue-ios/63485725#63485725
@@ -196,7 +215,7 @@ export default {
 			this.debounceEmailChange(e.target.value.trim())
 		},
 
-		debounceEmailChange: debounce(async function(email) {
+		async handleEmailChange(email) {
 			this.helperText = null
 			if (this.$refs.email?.validationMessage) {
 				this.helperText = this.$refs.email.validationMessage
@@ -215,9 +234,11 @@ export default {
 					}
 				}
 			}
-		}, 500),
+		},
 
 		async deleteEmail() {
+			this.debounceEmailChange?.clear()
+
 			if (this.primary) {
 				this.$emit('update:email', '')
 				await this.updatePrimaryEmail('')
@@ -264,19 +285,19 @@ export default {
 		},
 
 		async setNotificationMail() {
-		  try {
-			  const newNotificationMailValue = (this.primary || this.isNotificationEmail) ? '' : this.initialEmail
-			  const responseData = await saveNotificationEmail(newNotificationMailValue)
-			  this.handleResponse({
-				  notificationEmail: newNotificationMailValue,
-				  status: responseData.ocs?.meta?.status,
-			  })
-		  } catch (e) {
-			  this.handleResponse({
-				  errorMessage: 'Unable to choose this email for notifications',
-				  error: e,
-			  })
-		  }
+			try {
+				const newNotificationMailValue = (this.primary || this.isNotificationEmail) ? '' : this.initialEmail
+				const responseData = await saveNotificationEmail(newNotificationMailValue)
+				this.handleResponse({
+					notificationEmail: newNotificationMailValue,
+					status: responseData.ocs?.meta?.status,
+				})
+			} catch (e) {
+				this.handleResponse({
+					errorMessage: 'Unable to choose this email for notifications',
+					error: e,
+				})
+			}
 		},
 
 		async updateAdditionalEmail(email) {
@@ -308,7 +329,7 @@ export default {
 
 		handleDeleteAdditionalEmail(status) {
 			if (status === 'ok') {
-				this.$emit('delete-additional-email')
+				this.$emit('deleteAdditionalEmail')
 			} else {
 				this.handleResponse({
 					errorMessage: t('nmcsettings', 'Unable to delete additional email address'),
@@ -322,14 +343,18 @@ export default {
 				if (email) {
 					this.initialEmail = email
 				} else if (notificationEmail !== undefined) {
-					this.$emit('update:notification-email', notificationEmail)
+					this.$emit('update:notificationEmail', notificationEmail)
 				}
 				this.showCheckmarkIcon = true
-				setTimeout(() => { this.showCheckmarkIcon = false }, 2000)
+				setTimeout(() => {
+					this.showCheckmarkIcon = false
+				}, 2000)
 			} else {
 				handleError(error, errorMessage)
 				this.showErrorIcon = true
-				setTimeout(() => { this.showErrorIcon = false }, 2000)
+				setTimeout(() => {
+					this.showErrorIcon = false
+				}, 2000)
 			}
 		},
 	},
@@ -364,7 +389,7 @@ export default {
 				opacity: 0.8 !important;
 			}
 
-			&::v-deep button {
+			:deep(button) {
 				height: 30px !important;
 				min-height: 30px !important;
 				width: 30px !important;
